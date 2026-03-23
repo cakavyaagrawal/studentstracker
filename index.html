@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAMentor – Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g:#1D9E75;--gd:#0F6E56;--gl:#E1F5EE;--gt:#9FE1CB;
+  --a:#BA7517;--al:#FAEEDA;
+  --r:#A32D2D;--rl:#FCEBEB;--rm:#F09595;
+  --b:#185FA5;--bl:#E6F1FB;
+  --bg:#F5F4F0;--surf:#fff;--bdr:rgba(0,0,0,.09);--bdrm:rgba(0,0,0,.15);
+  --tx:#19190f;--mu:#6b6a65;--hi:#9a9a96;
+  --rad:10px;--radl:14px;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+  --shm:0 4px 16px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh}
+a{color:var(--g);text-decoration:none}
+h1,h2,h3{font-weight:600;letter-spacing:-.3px}
+input,select,button,textarea{font-family:inherit}
+
+/* ── UTIL ── */
+.hide{display:none!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:6px}
+.f1{flex:1;min-width:0}
+.bold{font-weight:600}
+.mu{color:var(--mu)}
+.sz12{font-size:12px}.sz11{font-size:11px}
+.mb4{margin-bottom:4px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}.mb20{margin-bottom:20px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.empty{text-align:center;padding:28px 16px;color:var(--mu);font-size:13px;line-height:1.6}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .3s}
+#loader.off{opacity:0;pointer-events:none}
+.spin{width:26px;height:26px;border:2.5px solid var(--bdrm);border-top-color:var(--g);border-radius:50%;animation:spin .8s linear infinite;margin-top:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── LOGO ── */
+.logo{font-size:18px;font-weight:700;letter-spacing:-.4px}.logo span{color:var(--g)}
+
+/* ── FIREBASE SETUP ── */
+#fb-setup{display:none;min-height:100vh;align-items:flex-start;justify-content:center;padding:32px 16px;background:var(--bg)}
+#fb-setup.on{display:flex}
+.setup-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radl);padding:32px;width:100%;max-width:560px;box-shadow:var(--shm)}
+.step-row{display:flex;gap:12px;margin-bottom:18px}
+.step-n{width:26px;height:26px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px}
+.step-body{font-size:13px;color:var(--mu);line-height:1.65}
+.step-title{font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px}
+.two-col-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ── LOGIN ── */
+#login{display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+#login.on{display:flex}
+.login-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radl);padding:28px;width:100%;max-width:370px;box-shadow:var(--shm)}
+.login-brand{text-align:center;margin-bottom:24px}
+.login-sub{font-size:13px;color:var(--mu);margin-top:4px}
+.ltabs{display:flex;border:1px solid var(--bdr);border-radius:var(--rad);overflow:hidden;margin-bottom:20px}
+.ltab{flex:1;padding:8px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--mu);transition:all .15s}
+.ltab.on{background:var(--g);color:#fff}
+
+/* ── FORM ELEMENTS ── */
+.fl{display:block;font-size:11px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.inp{width:100%;padding:8px 11px;border:1px solid var(--bdrm);border-radius:var(--rad);background:var(--bg);color:var(--tx);font-size:13px;transition:border-color .15s}
+.inp:focus{outline:none;border-color:var(--g);background:#fff}
+.sel{padding:7px 10px;border:1px solid var(--bdrm);border-radius:var(--rad);background:var(--surf);color:var(--tx);font-size:13px}
+.btn{padding:7px 14px;border:1px solid var(--bdrm);border-radius:var(--rad);background:none;font-size:13px;font-weight:500;cursor:pointer;color:var(--tx);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-g{background:var(--g);color:#fff;border-color:var(--g)}.btn-g:hover{background:var(--gd)}
+.btn-full{width:100%;padding:10px}
+.btn-sm{padding:3px 9px;font-size:12px}
+.btn-d{color:var(--r);border-color:var(--rm)}.btn-d:hover{background:var(--rl)}
+.btn-wa{display:inline-block;padding:5px 11px;background:#25D366;color:#fff;border:none;border-radius:var(--rad);font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.err{background:var(--rl);border:1px solid var(--rm);border-radius:var(--rad);padding:7px 11px;font-size:12px;color:var(--r);margin-bottom:12px;display:none}
+.err.on{display:block}
+.ok{background:var(--gl);border:1px solid var(--gt);border-radius:var(--rad);padding:7px 11px;font-size:12px;color:var(--gd);display:none}
+.ok.on{display:block}
+.info{background:var(--bl);border:1px solid #B5D4F4;border-radius:var(--rad);padding:9px 13px;font-size:12px;color:var(--b);line-height:1.65}
+.warn{background:var(--al);border:1px solid #FAC775;border-radius:var(--rad);padding:7px 11px;font-size:12px;color:var(--a)}
+
+/* ── APP SHELL ── */
+#app{display:none;min-height:100vh}
+#app.on{display:block}
+.topbar{height:50px;background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:100}
+.user-pill{background:var(--bg);border:1px solid var(--bdr);border-radius:20px;padding:3px 11px 3px 6px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+.av{width:22px;height:22px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--gd);flex-shrink:0}
+.av-lg{width:32px;height:32px;font-size:12px}
+.tabs-nav{background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;overflow-x:auto;padding:0 16px}
+.tnav{padding:12px 14px;font-size:13px;font-weight:500;border:none;background:none;color:var(--mu);border-bottom:2.5px solid transparent;cursor:pointer;white-space:nowrap}
+.tnav.on{color:var(--g);border-bottom-color:var(--g)}
+.page{display:none;padding:18px 20px;max-width:1200px;margin:0 auto}
+.page.on{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radl);padding:16px 18px;box-shadow:var(--sh)}
+.stat{background:var(--bg);border-radius:var(--rad);padding:11px 13px}
+.stat-l{font-size:11px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.stat-v{font-size:21px;font-weight:700}
+.sv-g{color:var(--g)}.sv-a{color:var(--a)}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:9px;margin-bottom:18px}
+
+/* ── PROGRESS BAR ── */
+.pb-wrap{background:#ebe9e3;border-radius:20px;height:6px;overflow:hidden;flex:1}
+.pb-fill{height:100%;border-radius:20px;background:var(--g);transition:width .4s}
+
+/* ── TASK ITEMS ── */
+.ti{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad);padding:9px 12px;margin-bottom:5px;display:flex;align-items:center;gap:9px;box-shadow:var(--sh)}
+.ti.done{opacity:.5}.ti.done .tt{text-decoration:line-through;color:var(--mu)}
+.chk{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--bdrm);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chk.on{background:var(--g);border-color:var(--g)}
+.chk.on::after{content:'';display:block;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translate(-1px,-2px)}
+.tt{flex:1;font-size:13px;line-height:1.4}
+.tmeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex-shrink:0}
+.tag{font-size:11px;padding:2px 6px;border-radius:20px;font-weight:600}
+.tg-m{background:var(--bl);color:var(--b)}
+.tg-s{background:var(--gl);color:var(--gd)}
+.tg-sh{background:var(--al);color:var(--a)}
+.done-t{font-size:11px;color:var(--g);font-family:'DM Mono',monospace}
+.slbl{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 7px}
+.slbl:first-child{margin-top:0}
+
+/* ── STREAK ── */
+.streak{background:var(--al);border-radius:var(--rad);padding:4px 10px;font-size:13px;font-weight:700;color:var(--a)}
+
+/* ── MENTOR DASHBOARD ── */
+.stu-grid{display:grid;gap:14px}
+.stu-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radl);overflow:hidden;box-shadow:var(--sh)}
+.stu-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bdr);cursor:pointer;user-select:none;background:var(--surf);transition:background .1s}
+.stu-head:hover{background:#faf9f7}
+.stu-head-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.stu-name{font-size:14px;font-weight:600}
+.stu-sub{font-size:11px;color:var(--mu)}
+.stu-body{display:none;padding:14px 16px;border-top:1px solid var(--bdr)}
+.stu-body.open{display:block}
+.stu-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+
+/* ── MINI WEEK CHART ── */
+.week-bars{display:flex;align-items:flex-end;gap:3px;height:28px}
+.wbar-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.wbar{width:14px;border-radius:2px 2px 0 0;background:var(--gl);transition:height .3s}
+.wbar.today{background:var(--g)}
+.wbar-day{font-size:9px;color:var(--hi);line-height:1}
+
+/* ── WA REPLY LOG ── */
+.reply-log{max-height:130px;overflow-y:auto;margin-bottom:8px}
+.reply-item{padding:6px 9px;background:var(--bg);border-radius:var(--rad);margin-bottom:4px;font-size:12px;line-height:1.5}
+.reply-item .rt{font-size:10px;color:var(--hi);font-family:'DM Mono',monospace}
+.reply-item .rm{color:var(--tx)}
+
+/* ── STUDENT LIST (assign/manage) ── */
+.stu-list-panel{border:1px solid var(--bdr);border-radius:var(--radl);overflow:hidden;background:var(--surf);box-shadow:var(--sh)}
+.slp-head{padding:9px 13px;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;background:var(--bg);border-bottom:1px solid var(--bdr)}
+.sl-item{padding:8px 13px;cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bdr);transition:background .1s}
+.sl-item:last-child{border-bottom:none}
+.sl-item:hover{background:var(--bg)}
+.sl-item.sel{background:var(--gl)}
+.sl-nm{font-size:13px;font-weight:600}
+.sl-sb{font-size:11px;color:var(--mu)}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:7px 10px;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--bdr);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#faf9f6}
+.mini-b{width:52px;height:5px;background:#ebe9e3;border-radius:20px;display:inline-block;vertical-align:middle;margin:0 4px;overflow:hidden}
+.mini-f{height:100%;border-radius:20px;background:var(--g)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:3px}
+.dg{background:var(--g)}.da{background:#EF9F27}.dr{background:#E24B4A}
+
+/* ── SHEETS CODE BOX ── */
+.code-box{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rad);padding:11px 13px;font-size:12px;color:var(--mu);font-family:'DM Mono',monospace;line-height:1.9}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .page{padding:14px 14px}
+  .stu-actions{gap:5px}
+  .two-col-form{grid-template-columns:1fr}
+  .tnav{padding:10px 10px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader"><div class="logo">CA<span>Mentor</span></div><div class="spin"></div></div>
+
+<!-- ══════════ FIREBASE SETUP ══════════ -->
+<div id="fb-setup">
+<div class="setup-card">
+  <div class="logo mb4">CA<span>Mentor</span></div>
+  <p class="mu sz12 mb20">One-time Firebase setup — free, takes 5 minutes</p>
+
+  <div class="step-row">
+    <div class="step-n">1</div>
+    <div class="step-body">
+      <div class="step-title">Create a free Firebase project</div>
+      Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → Add project → Name it "ca-mentor" → Disable Google Analytics → Create project
+    </div>
+  </div>
+  <div class="step-row">
+    <div class="step-n">2</div>
+    <div class="step-body">
+      <div class="step-title">Enable Firestore database</div>
+      In your project → Build → Firestore Database → Create database → <strong>Start in test mode</strong> → Choose region (asia-south1 for India) → Enable
+    </div>
+  </div>
+  <div class="step-row">
+    <div class="step-n">3</div>
+    <div class="step-body">
+      <div class="step-title">Get your app config</div>
+      Project Settings (⚙️ gear icon) → General → scroll to "Your apps" → click Web icon (&lt;/&gt;) → Register app → Copy the config values below
+    </div>
+  </div>
+
+  <div id="fb-err" class="err mb12"></div>
+  <div class="two-col-form mb12">
+    <div class="col"><label class="fl">API Key</label><input class="inp" id="fb-apiKey" placeholder="AIzaSy..."></div>
+    <div class="col"><label class="fl">Auth Domain</label><input class="inp" id="fb-authDomain" placeholder="project.firebaseapp.com"></div>
+    <div class="col"><label class="fl">Project ID</label><input class="inp" id="fb-projectId" placeholder="ca-mentor-xxxxx"></div>
+    <div class="col"><label class="fl">App ID</label><input class="inp" id="fb-appId" placeholder="1:123...web:abc"></div>
+  </div>
+  <button class="btn btn-g btn-full" onclick="saveFbConfig()">Connect Firebase & Continue →</button>
+  <p class="sz11 mu mt8" style="text-align:center">Config is saved only in your browser's local storage</p>
+</div>
+</div>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="login">
+<div class="login-card">
+  <div class="login-brand">
+    <div class="logo">CA<span>Mentor</span></div>
+    <div class="login-sub">Daily study tracker</div>
+  </div>
+  <div class="ltabs">
+    <button class="ltab on" id="lt-stu" onclick="switchLTab('stu')">Student</button>
+    <button class="ltab" id="lt-men" onclick="switchLTab('men')">Mentor</button>
+  </div>
+  <div id="lerr" class="err"></div>
+  <div id="lpane-stu">
+    <div class="col mb12"><label class="fl">Username</label><input class="inp" id="l-u" placeholder="Your username" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="col mb18"><label class="fl">Password</label><input class="inp" id="l-p" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-g btn-full" id="l-btn" onclick="doLogin()">Sign in</button>
+    <p class="sz11 mu mt8" style="text-align:center">Forgot password? Ask your mentor</p>
+  </div>
+  <div id="lpane-men" class="hide">
+    <div class="col mb18"><label class="fl">Mentor password</label><input class="inp" id="m-p" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doMentorLogin()"></div>
+    <button class="btn btn-g btn-full" onclick="doMentorLogin()">Enter mentor portal</button>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="app">
+  <div class="topbar">
+    <div class="logo">CA<span>Mentor</span></div>
+    <div class="row" style="gap:8px">
+      <div class="user-pill"><div class="av" id="top-av"></div><span id="top-nm"></span></div>
+      <button class="btn btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+  <div id="tabs-nav" class="tabs-nav"></div>
+  <div id="pages"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, getDocs, collection, serverTimestamp, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+// ── STATE ──
+const FB_KEY='camt_fb_v1', SESS_KEY='camt_sess_v1';
+let db=null, sess=null;
+const $ = id => document.getElementById(id);
+const td = () => new Date().toISOString().slice(0,10);
+const ini = n => (n||'?').trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+const fmtT = () => new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const fmtD = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const subs = ['FR','SFM','Audit','Law','Costing','ISCA','Elective','Revision','Mock Test','Other'];
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const days7 = () => { const a=[]; for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d.toISOString().slice(0,10));} return a; };
+const dayLetter = d => ['S','M','T','W','T','F','S'][new Date(d+'T00:00:00').getDay()];
+
+function loader(on){ $('loader').classList.toggle('off',!on); }
+
+// ── FIREBASE SETUP ──
+function getFbCfg(){ try{return JSON.parse(localStorage.getItem(FB_KEY));}catch(e){return null;} }
+
+window.saveFbConfig = async function(){
+  const pid=$('fb-projectId').value.trim();
+  const cfg={apiKey:$('fb-apiKey').value.trim(),authDomain:$('fb-authDomain').value.trim(),projectId:pid,appId:$('fb-appId').value.trim(),storageBucket:pid+'.appspot.com',messagingSenderId:'000000000000'};
+  if(!cfg.apiKey||!cfg.projectId){setFbErr('Fill in all fields');return;}
+  try{
+    await initFB(cfg);
+    localStorage.setItem(FB_KEY,JSON.stringify(cfg));
+    $('fb-setup').classList.remove('on');
+    showLogin();
+  }catch(e){setFbErr('Connection failed: '+e.message);}
+};
+function setFbErr(m){const e=$('fb-err');e.textContent=m;e.classList.add('on');}
+
+async function initFB(cfg){
+  const app=initializeApp(cfg);
+  db=getFirestore(app);
+  const ref=doc(db,'config','app');
+  const snap=await getDoc(ref);
+  if(!snap.exists()) await setDoc(ref,{mentorPass:'mentor123',sheetsUrl:'',createdAt:serverTimestamp()});
+}
+
+// ── BOOT ──
+async function boot(){
+  loader(true);
+  const fbCfg=getFbCfg();
+  if(!fbCfg){loader(false);$('fb-setup').classList.add('on');return;}
+  try{ await initFB(fbCfg); }
+  catch(e){loader(false);$('fb-setup').classList.add('on');return;}
+  try{const r=sessionStorage.getItem(SESS_KEY);if(r)sess=JSON.parse(r);}catch(e){}
+  loader(false);
+  if(sess) showApp();
+  else showLogin();
+}
+
+// ── LOGIN ──
+function showLogin(){$('login').classList.add('on');}
+window.switchLTab=function(t){
+  $('lpane-stu').classList.toggle('hide',t!=='stu');
+  $('lpane-men').classList.toggle('hide',t!=='men');
+  $('lt-stu').classList.toggle('on',t==='stu');
+  $('lt-men').classList.toggle('on',t==='men');
+  $('lerr').classList.remove('on');
+};
+window.doLogin=async function(){
+  const u=$('l-u').value.trim().toLowerCase(),p=$('l-p').value.trim();
+  if(!u||!p){showLE('Enter username and password');return;}
+  $('l-btn').disabled=true;$('l-btn').textContent='Signing in...';
+  try{
+    const snap=await getDocs(collection(db,'students'));
+    let found=null;
+    snap.forEach(d=>{const s=d.data();if((s.username||'').toLowerCase()===u&&s.password===p)found={...s,id:d.id};});
+    if(!found){showLE('Incorrect username or password');$('l-btn').disabled=false;$('l-btn').textContent='Sign in';return;}
+    sess={role:'student',sid:found.id,name:found.name};
+    sessionStorage.setItem(SESS_KEY,JSON.stringify(sess));
+    $('login').classList.remove('on');
+    showApp();
+  }catch(e){showLE('Error: '+e.message);$('l-btn').disabled=false;$('l-btn').textContent='Sign in';}
+};
+window.doMentorLogin=async function(){
+  const p=$('m-p').value.trim();if(!p)return;
+  try{
+    const snap=await getDoc(doc(db,'config','app'));
+    const mp=snap.exists()?(snap.data().mentorPass||'mentor123'):'mentor123';
+    if(p!==mp){showLE('Wrong password');return;}
+    sess={role:'mentor',name:'Mentor'};
+    sessionStorage.setItem(SESS_KEY,JSON.stringify(sess));
+    $('login').classList.remove('on');
+    showApp();
+  }catch(e){showLE('Error: '+e.message);}
+};
+function showLE(m){const e=$('lerr');e.textContent=m;e.classList.add('on');}
+window.doLogout=function(){
+  sess=null;sessionStorage.removeItem(SESS_KEY);
+  $('app').classList.remove('on');
+  $('tabs-nav').innerHTML='';$('pages').innerHTML='';
+  $('login').classList.add('on');
+  $('l-u').value='';$('l-p').value='';$('m-p').value='';
+  $('l-btn').disabled=false;$('l-btn').textContent='Sign in';
+};
+
+// ── APP SHELL ──
+let activeTab='';
+function showApp(){
+  $('app').classList.add('on');
+  $('top-nm').textContent=sess.name;
+  $('top-av').textContent=ini(sess.name);
+  if(sess.role==='mentor') buildMentorApp();
+  else buildStudentApp();
+}
+function buildTabs(tabs){
+  $('tabs-nav').innerHTML=tabs.map(t=>`<button class="tnav${t.id===tabs[0].id?' on':''}" id="tnav-${t.id}" onclick="setTab('${t.id}')">${t.label}</button>`).join('');
+  $('pages').innerHTML=tabs.map(t=>`<div class="page${t.id===tabs[0].id?' on':''}" id="page-${t.id}"></div>`).join('');
+  activeTab=tabs[0].id;
+}
+window.setTab=function(id){
+  document.querySelectorAll('.tnav').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
+  $('tnav-'+id)?.classList.add('on');
+  $('page-'+id)?.classList.add('on');
+  activeTab=id;
+  if(id==='dashboard') renderDashboard();
+  if(id==='settings') renderSettings();
+  if(id==='students') renderStudentsPage();
+};
+
+// ═══════════════════════════════
+//  STUDENT APP
+// ═══════════════════════════════
+function buildStudentApp(){
+  buildTabs([{id:'tasks',label:'My Tasks'}]);
+  renderStudentTasks(td());
+}
+async function renderStudentTasks(date){
+  const el=$('page-tasks');if(!el)return;
+  el.innerHTML='<div class="empty">Loading tasks...</div>';
+  try{
+    const streak=await getStreak(sess.sid);
+    const snap=await getDoc(doc(db,'tasks',sess.sid+'_'+date));
+    const tasks=snap.exists()?snap.data().items||[]:[];
+    renderStuView(el,tasks,date,streak);
+  }catch(e){el.innerHTML=`<div class="empty">Error: ${e.message}</div>`;}
+}
+function renderStuView(el,tasks,date,streak){
+  const done=tasks.filter(t=>t.done).length;
+  const pct=tasks.length?Math.round(done/tasks.length*100):0;
+  const assigned=tasks.filter(t=>t.source!=='self');
+  const self=tasks.filter(t=>t.source==='self');
+  let h=`
+  <div class="row mb16" style="justify-content:space-between">
+    <div><h2 style="font-size:18px">My tasks</h2><div class="mu sz12">${fmtD(date)}</div></div>
+    <div class="streak">🔥 ${streak} day streak</div>
+  </div>
+  <div class="row mb16">
+    <span class="mu sz12">Date:</span>
+    <input type="date" value="${date}" style="border:1px solid var(--bdrm);border-radius:var(--rad);padding:5px 9px;font-size:13px;background:var(--surf)" onchange="window.changeStuDate(this.value)">
+    ${tasks.length?`<div class="pb-wrap"><div class="pb-fill" style="width:${pct}%"></div></div><span style="font-size:13px;font-weight:700;color:var(--g)">${done}/${tasks.length}</span>`:''}
+  </div>
+  <div class="row mb16">
+    <input class="inp f1" id="s-ti" placeholder="Add your own task..." style="min-width:120px" onkeydown="if(event.key==='Enter')window.addSelfTask('${date}')">
+    <select class="sel" id="s-sub"><option value="">Subject</option>${subs.map(s=>`<option>${s}</option>`).join('')}</select>
+    <input class="inp" id="s-hrs" placeholder="Hours" style="width:72px">
+    <button class="btn btn-g btn-sm" onclick="window.addSelfTask('${date}')">+ Add</button>
+  </div>`;
+  if(assigned.length){h+=`<div class="slbl">Assigned by mentor</div>`;assigned.forEach(t=>{h+=tiHTML(t,tasks.indexOf(t),sess.sid,date,'stu');});}
+  if(self.length){h+=`<div class="slbl">My tasks</div>`;self.forEach(t=>{h+=tiHTML(t,tasks.indexOf(t),sess.sid,date,'stu');});}
+  if(!tasks.length)h+=`<div class="empty">No tasks for this date.<br>Add your own tasks below, or wait for your mentor to assign some.</div>`;
+  el.innerHTML=h;
+}
+function tiHTML(t,idx,sid,date,ctx){
+  return `<div class="ti${t.done?' done':''}">
+    <div class="chk${t.done?' on':''}" onclick="window.toggleTask('${sid}','${date}',${idx},'${ctx}')"></div>
+    <span class="tt">${esc(t.title)}</span>
+    <div class="tmeta">
+      ${t.subject?`<span class="tag ${t.source==='self'?'tg-s':t.source==='sheets'?'tg-sh':'tg-m'}">${esc(t.subject)}</span>`:''}
+      ${t.hours?`<span class="sz11 mu">${t.hours}h</span>`:''}
+      ${t.done&&t.doneAt?`<span class="done-t">✓${t.doneAt}</span>`:''}
+      ${t.source==='self'?`<button class="btn btn-sm btn-d" onclick="window.deleteTask('${sid}','${date}',${idx},'${ctx}')">×</button>`:''}
+    </div>
+  </div>`;
+}
+window.changeStuDate=d=>renderStudentTasks(d);
+window.addSelfTask=async function(date){
+  const title=$('s-ti')?.value.trim();if(!title)return;
+  const key=sess.sid+'_'+date;
+  const ref=doc(db,'tasks',key);
+  const snap=await getDoc(ref);
+  const items=snap.exists()?snap.data().items||[]:[];
+  items.push({title,subject:$('s-sub')?.value||'',hours:$('s-hrs')?.value.trim()||'',done:false,source:'self',addedAt:fmtT()});
+  await setDoc(ref,{items,sid:sess.sid,date});
+  $('s-ti').value='';$('s-hrs').value='';
+  renderStudentTasks(date);
+};
+window.toggleTask=async function(sid,date,idx,ctx){
+  const ref=doc(db,'tasks',sid+'_'+date);
+  const snap=await getDoc(ref);
+  const items=snap.exists()?snap.data().items||[]:[];
+  items[idx].done=!items[idx].done;
+  items[idx].doneAt=items[idx].done?fmtT():null;
+  await setDoc(ref,{items,sid,date});
+  if(ctx==='stu')renderStudentTasks(date);
+  else if(ctx==='dash')renderDashboard();
+};
+window.deleteTask=async function(sid,date,idx,ctx){
+  const ref=doc(db,'tasks',sid+'_'+date);
+  const snap=await getDoc(ref);
+  const items=snap.exists()?snap.data().items||[]:[];
+  items.splice(idx,1);
+  await setDoc(ref,{items,sid,date});
+  if(ctx==='stu')renderStudentTasks(date);
+  else if(ctx==='dash')renderDashboard();
+};
+async function getStreak(sid){
+  let n=0;const d=new Date(td());
+  for(let i=0;i<100;i++){
+    const k=d.toISOString().slice(0,10);
+    try{
+      const snap=await getDoc(doc(db,'tasks',sid+'_'+k));
+      const items=snap.exists()?snap.data().items||[]:[];
+      if(items.length===0&&i>0)break;
+      if(items.filter(t=>t.done).length>0)n++;
+      else if(i>0&&items.length>0)break;
+    }catch(e){break;}
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+
+// ═══════════════════════════════
+//  MENTOR APP
+// ═══════════════════════════════
+function buildMentorApp(){
+  buildTabs([
+    {id:'dashboard',label:'Dashboard'},
+    {id:'students',label:'Students'},
+    {id:'settings',label:'Settings'}
+  ]);
+  renderDashboard();
+}
+
+// ── DASHBOARD ──
+let dashDate=td();
+async function renderDashboard(){
+  const el=$('page-dashboard');if(!el)return;
+  el.innerHTML='<div class="empty">Loading...</div>';
+  try{
+    const [stuSnap,cfgSnap]=await Promise.all([getDocs(collection(db,'students')),getDoc(doc(db,'config','app'))]);
+    const students=[];stuSnap.forEach(d=>students.push({...d.data(),id:d.id}));
+    students.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    if(!students.length){el.innerHTML=`<div class="empty">No students yet. Go to <button class="btn btn-sm btn-g" onclick="setTab('students')">Students</button> to add some.</div>`;return;}
+
+    // fetch all task docs for dashDate
+    const taskMap={};
+    await Promise.all(students.map(async s=>{
+      const snap=await getDoc(doc(db,'tasks',s.id+'_'+dashDate));
+      taskMap[s.id]=snap.exists()?snap.data().items||[]:[];
+    }));
+    // fetch week data
+    const wDays=days7();
+    const weekMap={};
+    await Promise.all(students.map(async s=>{
+      weekMap[s.id]={};
+      await Promise.all(wDays.map(async d=>{
+        const snap=await getDoc(doc(db,'tasks',s.id+'_'+d));
+        const items=snap.exists()?snap.data().items||[]:[];
+        weekMap[s.id][d]={total:items.length,done:items.filter(t=>t.done).length};
+      }));
+    }));
+    // fetch WA replies
+    const waMap={};
+    await Promise.all(students.map(async s=>{
+      const snap=await getDoc(doc(db,'wa_replies',s.id));
+      waMap[s.id]=snap.exists()?snap.data().replies||[]:[];
+    }));
+
+    // stats
+    let totT=0,totD=0,totH=0,actS=0;
+    students.forEach(s=>{
+      const tasks=taskMap[s.id];
+      totT+=tasks.length;totD+=tasks.filter(t=>t.done).length;
+      totH+=tasks.reduce((a,t)=>a+(parseFloat(t.hours)||0),0);
+      if(tasks.length>0)actS++;
+    });
+    const gPct=totT?Math.round(totD/totT*100):0;
+
+    let h=`
+    <div class="row mb16" style="gap:10px;justify-content:space-between;flex-wrap:wrap">
+      <div class="row" style="gap:9px">
+        <span class="mu sz12">Date:</span>
+        <input type="date" value="${dashDate}" style="border:1px solid var(--bdrm);border-radius:var(--rad);padding:5px 9px;font-size:13px;background:var(--surf)" onchange="window.setDashDate(this.value)">
+        <button class="btn btn-sm" onclick="window.syncSheet()">↻ Sync Sheet</button>
+        <span id="sync-msg" class="sz12 mu"></span>
+      </div>
+      <button class="btn btn-sm btn-g" onclick="window.exportCSV()">Export CSV ↗</button>
+    </div>
+    <div class="stats-row mb20">
+      <div class="stat"><div class="stat-l">Students</div><div class="stat-v">${students.length}</div></div>
+      <div class="stat"><div class="stat-l">Active today</div><div class="stat-v sv-g">${actS}</div></div>
+      <div class="stat"><div class="stat-l">Tasks today</div><div class="stat-v">${totT}</div></div>
+      <div class="stat"><div class="stat-l">Completion</div><div class="stat-v ${gPct>=70?'sv-g':'sv-a'}">${gPct}%</div></div>
+      <div class="stat"><div class="stat-l">Hours</div><div class="stat-v sv-g">${totH.toFixed(1)}</div></div>
+    </div>
+    <div class="stu-grid">`;
+
+    for(const s of students){
+      const tasks=taskMap[s.id];
+      const done=tasks.filter(t=>t.done).length;
+      const pct=tasks.length?Math.round(done/tasks.length*100):0;
+      const hrs=tasks.reduce((a,t)=>a+(parseFloat(t.hours)||0),0);
+      const cl=pct>=70?'dg':pct>=30?'da':'dr';
+      const phone=(s.phone||'').replace(/\D/g,'');
+      const waMsg=buildWAMsg(s,tasks,dashDate);
+      const waUrl=phone?`https://wa.me/${phone}?text=${encodeURIComponent(waMsg)}`:'';
+      const replies=waMap[s.id]||[];
+      const lastReply=replies.length?replies[replies.length-1]:null;
+      const week=weekMap[s.id];
+      const wMax=Math.max(1,...wDays.map(d=>week[d]?.total||0));
+
+      h+=`<div class="stu-card">
+        <div class="stu-head" onclick="window.toggleStuCard('${s.id}')">
+          <div class="stu-head-left">
+            <div class="av av-lg">${ini(s.name)}</div>
+            <div>
+              <div class="stu-name">${esc(s.name)}</div>
+              <div class="stu-sub">${esc(s.batch||'')}${s.batch&&s.attempt?' · ':''}${esc(s.attempt||'')}</div>
+            </div>
+          </div>
+          <div class="row" style="gap:8px;flex-shrink:0">
+            <div class="pb-wrap" style="width:80px"><div class="pb-fill" style="width:${pct}%"></div></div>
+            <span style="font-size:13px;font-weight:700;color:${pct>=70?'var(--g)':pct>=30?'var(--a)':'#E24B4A'}">${done}/${tasks.length}</span>
+          </div>
+          <div class="stu-actions">
+            <div class="week-bars">${wDays.map(d=>{const w=week[d];const ht=w?.total?Math.max(4,Math.round((w.done/w.total)*28)):4;return `<div class="wbar-wrap"><div class="wbar${d===dashDate?' today':''}" style="height:${ht}px"></div><div class="wbar-day">${dayLetter(d)}</div></div>`}).join('')}</div>
+            ${waUrl?`<a class="btn-wa" href="${waUrl}" target="_blank">WA ↗</a>`:''}
+          </div>
+        </div>
+        <div class="stu-body" id="sbody-${s.id}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+              <div class="slbl mb8">Today's tasks — ${fmtD(dashDate)}</div>
+              ${tasks.length
+                ? tasks.map((t,i)=>tiHTML(t,i,s.id,dashDate,'dash')).join('')
+                : `<div class="empty" style="padding:16px">No tasks assigned for this date</div>`}
+            </div>
+            <div>
+              <div class="slbl mb8">WhatsApp replies</div>
+              <div class="reply-log" id="rlog-${s.id}">
+                ${replies.length
+                  ? [...replies].reverse().slice(0,10).map(r=>`<div class="reply-item"><div class="rm">${esc(r.text)}</div><div class="rt">${r.time}</div></div>`).join('')
+                  : `<div class="sz12 mu">No replies logged yet</div>`}
+              </div>
+              <div class="row" style="gap:6px">
+                <input class="inp f1" id="wa-inp-${s.id}" placeholder="Paste student's WA reply here..." style="font-size:12px" onkeydown="if(event.key==='Enter')window.logReply('${s.id}')">
+                <button class="btn btn-sm btn-g" onclick="window.logReply('${s.id}')">Log</button>
+              </div>
+              <div class="mt12">
+                <div class="slbl mb6">Week summary</div>
+                <div class="row" style="gap:8px;flex-wrap:wrap">
+                  ${wDays.map(d=>{const w=week[d];const p=w?.total?Math.round(w.done/w.total*100):0;return `<div style="text-align:center"><div class="sz11 mu">${fmtD(d)}</div><div style="font-size:13px;font-weight:700;color:${p>=70?'var(--g)':p>=30?'var(--a)':'var(--hi)'}">${p}%</div></div>`}).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+    h+=`</div>`;
+    el.innerHTML=h;
+  }catch(e){el.innerHTML=`<div class="empty">Error: ${e.message}</div>`;}
+}
+window.setDashDate=function(d){dashDate=d;renderDashboard();};
+window.toggleStuCard=function(sid){
+  const b=$('sbody-'+sid);if(b)b.classList.toggle('open');
+};
+window.logReply=async function(sid){
+  const inp=$('wa-inp-'+sid);if(!inp)return;
+  const text=inp.value.trim();if(!text)return;
+  const ref=doc(db,'wa_replies',sid);
+  const snap=await getDoc(ref);
+  const replies=snap.exists()?snap.data().replies||[]:[];
+  replies.push({text,time:new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})});
+  await setDoc(ref,{replies,sid});
+  inp.value='';
+  const log=$('rlog-'+sid);
+  if(log)log.innerHTML=[...replies].reverse().slice(0,10).map(r=>`<div class="reply-item"><div class="rm">${esc(r.text)}</div><div class="rt">${r.time}</div></div>`).join('');
+};
+function buildWAMsg(s,tasks,date){
+  const assigned=tasks.filter(t=>t.source!=='self');
+  let m=`Hi ${s.name}! 📚\n\n*CA Study Tasks — ${fmtD(date)}*\n\n`;
+  if(assigned.length){assigned.forEach((t,i)=>{m+=`${i+1}. ${t.subject?'['+t.subject+'] ':''}${t.title}${t.hours?' ('+t.hours+'h)':''}${t.done?' ✓':''}\n`;});}
+  else{m+='Tasks for today will be updated soon.\n';}
+  const done=tasks.filter(t=>t.done).length;
+  if(tasks.length)m+=`\n*Done: ${done}/${tasks.length}*`;
+  m+='\n\nMark tasks complete at: [your app URL here]';
+  return m;
+}
+window.exportCSV=function(){
+  // build CSV from current view - simplified
+  let csv='Student,Batch,Date,Tasks,Done,Completion%,Hours\n';
+  document.querySelectorAll('.stu-card').forEach(card=>{
+    const nm=card.querySelector('.stu-name')?.textContent||'';
+    const sb=card.querySelector('.stu-sub')?.textContent||'';
+    const prog=card.querySelector('.pb-fill');
+    const pct=prog?prog.style.width:'0%';
+    csv+=`"${nm}","${sb}","${dashDate}",,,"${pct}",\n`;
+  });
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`CAMentor_${dashDate}.csv`;a.click();
+};
+window.syncSheet=async function(){
+  const msg=$('sync-msg');if(msg)msg.textContent='Syncing...';
+  try{
+    const snap=await getDoc(doc(db,'config','app'));
+    const url=snap.exists()?snap.data().sheetsUrl:'';
+    if(!url){if(msg)msg.textContent='No sheet URL set. Go to Settings.';return;}
+    await doSync(url);
+    if(msg)msg.textContent=`✓ Synced at ${fmtT()}`;
+    renderDashboard();
+  }catch(e){if(msg)msg.textContent='Sync error: '+e.message;}
+};
+async function doSync(url){
+  const csvUrl=toCsvUrl(url);if(!csvUrl)throw new Error('Invalid URL');
+  const res=await fetch(csvUrl);if(!res.ok)throw new Error('HTTP '+res.status);
+  const text=await res.text();
+  const rows=parseCSV(text);if(rows.length<2)throw new Error('Empty sheet');
+  const stuSnap=await getDocs(collection(db,'students'));
+  const stuMap={};stuSnap.forEach(d=>{const s=d.data();stuMap[s.name.toLowerCase().trim()]={...s,id:d.id};});
+  // Snapshot existing sheet task done states
+  const snap={};
+  for(const sid of Object.values(stuMap).map(s=>s.id)){
+    const docsSnap=await getDocs(collection(db,'tasks'));
+    docsSnap.forEach(d=>{if(d.id.startsWith(sid+'_')){const items=(d.data().items||[]).filter(t=>t.source==='sheets');items.forEach(t=>{snap[d.id+'_'+t.title]={done:t.done,doneAt:t.doneAt};});}});
+  }
+  // Group new tasks by key
+  const grouped={};
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i];if(r.length<3)continue;
+    const [sName,date,title,subject,hours]=r;
+    if(!sName||!date||!title)continue;
+    const st=stuMap[sName.toLowerCase().trim()];if(!st)continue;
+    const key=st.id+'_'+date.trim();
+    if(!grouped[key])grouped[key]={sid:st.id,date:date.trim(),items:[]};
+    const prev=snap[key+'_'+title.trim()];
+    grouped[key].items.push({title:title.trim(),subject:(subject||'').trim(),hours:(hours||'').trim(),done:prev?prev.done:false,doneAt:prev?prev.doneAt:null,source:'sheets'});
+  }
+  // Merge with existing self-tasks and write
+  for(const [key,data] of Object.entries(grouped)){
+    const existing=await getDoc(doc(db,'tasks',key));
+    const selfTasks=existing.exists()?(existing.data().items||[]).filter(t=>t.source==='self'):[];
+    await setDoc(doc(db,'tasks',key),{items:[...data.items,...selfTasks],sid:data.sid,date:data.date});
+  }
+}
+function toCsvUrl(url){
+  const m=url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);if(!m)return null;
+  const gm=url.match(/[#&?]gid=(\d+)/);
+  return `https://docs.google.com/spreadsheets/d/${m[1]}/pub?output=csv${gm?'&gid='+gm[1]:''}`;
+}
+function parseCSV(text){
+  const rows=[];
+  for(const line of text.split(/\r?\n/)){
+    if(!line.trim())continue;
+    const row=[];let inQ=false,cell='';
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==='"')inQ=!inQ;
+      else if(c===','&&!inQ){row.push(cell.trim());cell='';}
+      else cell+=c;
+    }
+    row.push(cell.trim());rows.push(row);
+  }
+  return rows;
+}
+
+// ── STUDENTS PAGE ──
+async function renderStudentsPage(){
+  const el=$('page-students');if(!el)return;
+  el.innerHTML='<div class="empty">Loading...</div>';
+  const snap=await getDocs(collection(db,'students'));
+  const students=[];snap.forEach(d=>students.push({...d.data(),id:d.id}));
+  students.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  el.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:16px">Add new student</h3>
+      <div class="col mb10"><label class="fl">Full name *</label><input class="inp" id="sn" placeholder="e.g. Arjun Sharma"></div>
+      <div class="col mb10"><label class="fl">Username (for login) *</label><input class="inp" id="su" placeholder="e.g. arjun or arjun2025"></div>
+      <div class="col mb10"><label class="fl">Password *</label><input class="inp" id="sp" type="password" placeholder="Set a password for them"></div>
+      <div class="col mb10"><label class="fl">WhatsApp number (with country code)</label><input class="inp" id="sph" placeholder="e.g. 919876543210"></div>
+      <div class="col mb10"><label class="fl">Batch / Group</label><input class="inp" id="sb" placeholder="e.g. Final Nov 2025"></div>
+      <div class="col mb14"><label class="fl">Attempt</label>
+        <select class="sel" id="sat" style="width:100%">
+          <option>Final – Attempt 1</option><option>Final – Attempt 2</option>
+          <option>Intermediate</option><option>Foundation</option>
+        </select>
+      </div>
+      <div id="sadd-err" class="err"></div>
+      <button class="btn btn-g" onclick="window.addStudent()">Add student</button>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:12px">Enrolled students <span id="scnt" style="color:var(--mu);font-weight:400">(${students.length})</span></h3>
+      <div id="slist" style="max-height:420px;overflow-y:auto">
+        ${students.length?students.map((s,i)=>`
+        <div class="row mb8" style="background:var(--bg);padding:9px 11px;border-radius:var(--rad);gap:8px">
+          <div class="av">${ini(s.name)}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:600">${esc(s.name)}</div>
+            <div class="sz11 mu">@${esc(s.username||'')} · ${esc(s.batch||'')}${s.phone?' · 📱':''}</div>
+          </div>
+          <button class="btn btn-sm btn-d" onclick="window.removeStudent('${s.id}')">Remove</button>
+        </div>`).join(''):'<div class="empty" style="padding:20px">No students yet</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+window.addStudent=async function(){
+  const n=$('sn')?.value.trim(),u=$('su')?.value.trim(),p=$('sp')?.value.trim(),ph=$('sph')?.value.trim(),b=$('sb')?.value.trim(),at=$('sat')?.value;
+  const e=$('sadd-err');
+  if(!n||!p){e.textContent='Name and password are required';e.classList.add('on');return;}
+  e.classList.remove('on');
+  const id='s'+Date.now();
+  await setDoc(doc(db,'students',id),{name:n,username:u||n.split(' ')[0].toLowerCase(),password:p,phone:ph||'',batch:b||'',attempt:at||'',id,createdAt:serverTimestamp()});
+  ['sn','su','sp','sph','sb'].forEach(x=>{const el=$(x);if(el)el.value='';});
+  renderStudentsPage();
+};
+window.removeStudent=async function(id){
+  if(!confirm('Remove this student?'))return;
+  await deleteDoc(doc(db,'students',id));
+  renderStudentsPage();
+};
+
+// ── SETTINGS PAGE ──
+async function renderSettings(){
+  const el=$('page-settings');if(!el)return;
+  el.innerHTML='<div class="empty">Loading...</div>';
+  const snap=await getDoc(doc(db,'config','app'));
+  const cfg=snap.exists()?snap.data():{};
+  el.innerHTML=`
+  <div style="max-width:600px">
+    <div class="card mb16">
+      <h3 style="font-size:15px;margin-bottom:6px">Google Sheets sync</h3>
+      <p class="sz12 mu mb14">Import tasks automatically from your Google Sheet</p>
+      <div class="info mb14">
+        <strong>Sheet column format (row 1 = headers):</strong><br>
+        A: Student Name &nbsp; B: Date (YYYY-MM-DD) &nbsp; C: Task Title &nbsp; D: Subject &nbsp; E: Hours<br><br>
+        <strong>To publish:</strong> File → Share → Publish to web → Sheet1 → CSV → Publish → copy link
+      </div>
+      <div class="col mb12"><label class="fl">Published Google Sheet URL</label><input class="inp" id="gs-url" value="${esc(cfg.sheetsUrl||'')}" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+      <div class="row" style="gap:9px">
+        <button class="btn btn-g" onclick="window.saveSheetUrl()">Save & Sync now</button>
+        <span id="gs-msg" class="sz12 mu"></span>
+      </div>
+      <div class="code-box mt12">
+        <strong>Example sheet rows:</strong><br>
+        Student Name | Date | Task | Subject | Hours<br>
+        Arjun Sharma | 2025-11-01 | Solve 40 MCQs Ch 5 | FR | 2<br>
+        Arjun Sharma | 2025-11-01 | Revise standards | Audit | 1.5<br>
+        Priya Mehta | 2025-11-01 | SFM derivatives problems | SFM | 3
+      </div>
+    </div>
+    <div class="card mb16">
+      <h3 style="font-size:15px;margin-bottom:12px">Change mentor password</h3>
+      <div class="sz12 mu mb12">Current login: username <code style="background:var(--bg);padding:2px 6px;border-radius:4px">mentor</code> → Mentor tab on login screen</div>
+      <div class="col mb12"><label class="fl">New password</label><input class="inp" id="mp-new" type="password" placeholder="New password"></div>
+      <div id="mp-msg" class="ok mb8"></div>
+      <button class="btn btn-g" onclick="window.changeMPass()">Update password</button>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:12px">Firebase config</h3>
+      <p class="sz12 mu mb12">Need to switch Firebase project? Clear config and re-enter.</p>
+      <button class="btn btn-d" onclick="window.clearFbConfig()">Reset Firebase config</button>
+    </div>
+  </div>`;
+}
+window.saveSheetUrl=async function(){
+  const url=$('gs-url')?.value.trim();const msg=$('gs-msg');
+  await setDoc(doc(db,'config','app'),{sheetsUrl:url},{merge:true});
+  if(!url){if(msg)msg.textContent='URL cleared';return;}
+  if(msg)msg.textContent='Syncing...';
+  try{await doSync(url);if(msg)msg.textContent=`✓ Synced ${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;}
+  catch(e){if(msg)msg.textContent='Error: '+e.message;}
+};
+window.changeMPass=async function(){
+  const p=$('mp-new')?.value.trim();if(!p){return;}
+  await setDoc(doc(db,'config','app'),{mentorPass:p},{merge:true});
+  const m=$('mp-msg');if(m){m.textContent='Password updated!';m.classList.add('on');setTimeout(()=>m.classList.remove('on'),3000);}
+  $('mp-new').value='';
+};
+window.clearFbConfig=function(){
+  if(!confirm('This will log you out and reset Firebase config. Continue?'))return;
+  localStorage.removeItem(FB_KEY);sessionStorage.removeItem(SESS_KEY);location.reload();
+};
+
+boot();
+</script>
+</body>
+</html>
